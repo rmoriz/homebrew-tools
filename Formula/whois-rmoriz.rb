@@ -15,25 +15,33 @@ class WhoisRmoriz < Formula
   on_macos do
     on_arm do
       url "https://github.com/rmoriz/whois/releases/download/latest/whois-aarch64-apple-darwin.tar.gz"
-      sha256 "6612c3b32bba2948663fa6189b3806a132625ba0b69f08c93eb4da255229c656"
+      sha256 "b2ebb4c5a0e9dc974fcc3841d08a0b02c41321cd0cf970213ed6049301262c68"
     end
 
     on_intel do
       url "https://github.com/rmoriz/whois/releases/download/latest/whois-x86_64-apple-darwin.tar.gz"
-      sha256 "43ba17771470db88eefed047622443055cdb61190a1f367db30b739431647d70"
+      sha256 "897bac93d0cd662a4c6ddfcb183258a93a0c6092dd85719690e4a028c44df957"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/rmoriz/whois/releases/download/latest/whois-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "1e3337c19c74e5331f0f3975c8fa0365f4c7d8bdcf477500bb3ca92877d8d737"
+      sha256 "b351c61e37d3ef3669a0873a9c3aa8b760125d5e9c62d454ea7aaa29f469ad5a"
     end
 
     on_intel do
       url "https://github.com/rmoriz/whois/releases/download/latest/whois-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "6aa4ac966c5a3164daa9f374e172d18660169e7f26760bbaaeb2b71c4ef3f481"
+      sha256 "fd44863b9b4a25329797c1271d28b798d960b31055bb7e3f1e6595efc3ebb0b3"
     end
+  end
+
+  # The release tarballs still only carry the bash completions, so all three
+  # shells are taken from the packaging directory at a pinned commit. Drop this
+  # resource once the release job packages debian/*-completion.
+  resource "completions" do
+    url "https://github.com/rmoriz/whois/archive/54077f476fa52befa31edf2e5ec7c5dec10c2062.tar.gz"
+    sha256 "e3da28eb517f6014bba769ad12036f01ef522a98d6a39d2e800372e37d66d933"
   end
 
   def install
@@ -46,130 +54,16 @@ class WhoisRmoriz < Formula
     man1.install "man/mkpasswd.1" => "mkpasswd-rmoriz.1"
     man5.install "man/whois.conf.5"
 
-    # The completion scripts hard-code the Debian command names.
-    inreplace "completions/whois.bash", "complete -F _whois whois", "complete -F _whois whois-rmoriz"
-    inreplace "completions/mkpasswd.bash", "complete -F _mkpasswd mkpasswd",
-              "complete -F _mkpasswd mkpasswd-rmoriz"
-    bash_completion.install "completions/whois.bash" => "whois-rmoriz"
-    bash_completion.install "completions/mkpasswd.bash" => "mkpasswd-rmoriz"
-
-    # Upstream ships bash completions only, so the zsh ones live here. Drop them
-    # in favour of upstream's files if they are ever added.
-    (zsh_completion/"_whois-rmoriz").write <<~'ZSH'
-      #compdef whois-rmoriz
-
-      # zsh completion for whois-rmoriz, the Rust port of Debian whois. TYPE and
-      # SOURCE lists are read from a server with `-q types|sources` and cached
-      # for the shell, the way upstream's bash completion does it.
-
-      typeset -gA _whois_rmoriz_lists
-
-      _whois-rmoriz_fetch() {
-        local cmd=$1 kind=$2 key="$1:$2" line
-        local -a values
-        (( ${+_whois_rmoriz_lists[$key]} )) && return 0
-        while IFS= read -r line; do
-          [[ -z $line || $line == '%'* ]] && continue
-          values+=("${line%%:*}")
-        done < <("$cmd" -q "$kind" 2>/dev/null)
-        _whois_rmoriz_lists[$key]="${(F)values}"
-        return 0
-      }
-
-      _whois-rmoriz_values() {
-        _whois-rmoriz_fetch $words[1] $1
-        local -a values
-        values=(${(f)_whois_rmoriz_lists[$words[1]:$1]})
-        (( $#values )) && compadd -a values
-      }
-
-      _whois-rmoriz_list() {
-        _whois-rmoriz_fetch $words[1] $1
-        local -a values
-        values=(${(f)_whois_rmoriz_lists[$words[1]:$1]})
-        (( $#values )) && _values -s , $1 $values
-      }
-
-      _whois-rmoriz_types() { _whois-rmoriz_values types }
-      _whois-rmoriz_sources() { _whois-rmoriz_values sources }
-      _whois-rmoriz_types_list() { _whois-rmoriz_list types }
-      _whois-rmoriz_sources_list() { _whois-rmoriz_list sources }
-
-      _arguments -s \
-        '(-h --host --server)'{-h,--host=,--server=}'[connect to HOST]:host:_hosts' \
-        '(-p --port)'{-p,--port=}'[connect to PORT]:port:_ports' \
-        '-I[query whois.iana.org and follow its referral]' \
-        '-H[hide legal disclaimers]' \
-        '--verbose[explain what is being done]' \
-        '--no-recursion[disable recursion from registry to registrar servers]' \
-        '( --whois)--rdap[force an RDAP query]' \
-        '( --rdap)--whois[force a WHOIS query]' \
-        '--json[print the unmodified RDAP JSON response]' \
-        '--emoji[encode emoji labels as punycode]' \
-        '--help[display help and exit]' \
-        '--version[output version information and exit]' \
-        '-V[client tag sent to RIPE-like servers]:tag:' \
-        '-a[also search all the mirrored databases]' \
-        '-b[return brief IP address ranges with abuse contact]' \
-        '-B[disable object filtering (show email addresses)]' \
-        '-c[return the smallest IP range with an irt reference]' \
-        '-d[return reverse DNS delegation objects too]' \
-        '-G[disable grouping of associated objects]' \
-        '-i[inverse lookup for ATTRibutes]:attribute:' \
-        '-K[return primary keys only]' \
-        '-l[find the one level less specific match]' \
-        '-L[find all levels less specific matches]' \
-        '-m[find all one level more specific matches]' \
-        '-M[find all levels of more specific matches]' \
-        '-r[disable recursive lookups for contact information]' \
-        '-R[show the local copy even if it contains a referral]' \
-        '-s[search the database mirrored from SOURCE]:source:_whois-rmoriz_sources_list' \
-        '-g[find updates from SOURCE from serial FIRST to LAST]:update range:_whois-rmoriz_sources' \
-        '-t[request template for object TYPE]:type:_whois-rmoriz_types' \
-        '-T[only look for objects of TYPE]:type:_whois-rmoriz_types_list' \
-        '-v[request verbose template for object TYPE]:type:_whois-rmoriz_types' \
-        '-x[exact match]' \
-        '-q[query server information]:information:(version sources types)' \
-        '*:object:_hosts'
-    ZSH
-
-    (zsh_completion/"_mkpasswd-rmoriz").write <<~'ZSH'
-      #compdef mkpasswd-rmoriz
-
-      # zsh completion for mkpasswd-rmoriz, the Rust port of Debian mkpasswd.
-      # Upstream ships a bash completion only. The method list comes from
-      # `--method=help` and is cached for the shell.
-
-      typeset -gA _mkpasswd_rmoriz_methods
-
-      _mkpasswd-rmoriz_methods() {
-        local cmd=$words[1] line name desc
-        local -a methods
-        if (( ! ${+_mkpasswd_rmoriz_methods[$cmd]} )); then
-          while IFS= read -r line; do
-            [[ -z $line || $line == Available* ]] && continue
-            read -r name desc <<< $line
-            methods+=("$name:$desc")
-          done < <("$cmd" --method=help 2>/dev/null)
-          _mkpasswd_rmoriz_methods[$cmd]="${(F)methods}"
-        fi
-        local -a entries
-        entries=(${(f)_mkpasswd_rmoriz_methods[$cmd]})
-        (( $#entries )) && _describe -t methods 'crypt method' entries
-      }
-
-      _arguments -s \
-        '(-m --method -5)-5[like --method=md5crypt]' \
-        '(-m --method -5)'{-m,--method=}'[select crypt method TYPE]:method:_mkpasswd-rmoriz_methods' \
-        '(-H --hash)'{-H,--hash=}'[select crypt method TYPE]:method:_mkpasswd-rmoriz_methods' \
-        '(-S --salt)'{-S,--salt=}'[use the specified SALT]:salt:' \
-        '(-R --rounds)'{-R,--rounds=}'[use the specified NUMBER of rounds]:rounds:' \
-        '(-P --password-fd)'{-P,--password-fd=}'[read the password from file descriptor NUM]:fd:' \
-        '(-s --stdin)'{-s,--stdin}'[read the password from standard input]' \
-        '(-h --help)'{-h,--help}'[display help and exit]' \
-        '(-V --version)'{-V,--version}'[output version information and exit]' \
-        '*:password:'
-    ZSH
+    # Completions ship in Debian's packaging directory and already use the
+    # prefixed command names.
+    resource("completions").stage do
+      bash_completion.install "debian/bash-completion/whois-rmoriz"
+      bash_completion.install "debian/bash-completion/mkpasswd-rmoriz"
+      zsh_completion.install "debian/zsh-completion/_whois-rmoriz"
+      zsh_completion.install "debian/zsh-completion/_mkpasswd-rmoriz"
+      fish_completion.install "debian/fish-completion/whois-rmoriz.fish"
+      fish_completion.install "debian/fish-completion/mkpasswd-rmoriz.fish"
+    end
   end
 
   def caveats
@@ -192,6 +86,8 @@ class WhoisRmoriz < Formula
     assert_path_exists man5/"whois.conf.5"
     assert_path_exists zsh_completion/"_whois-rmoriz"
     assert_path_exists zsh_completion/"_mkpasswd-rmoriz"
+    assert_path_exists fish_completion/"whois-rmoriz.fish"
+    assert_path_exists fish_completion/"mkpasswd-rmoriz.fish"
 
     # A fixed salt makes the output deterministic and proves that crypt(3) works
     # in the prebuilt binary.
