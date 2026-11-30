@@ -1,38 +1,37 @@
 class WhoisRmoriz < Formula
   desc "WHOIS and RDAP client, a behaviour-compatible port of Debian whois"
   homepage "https://github.com/rmoriz/whois"
-  version "0.1.0"
   license "GPL-2.0-or-later"
 
-  # Upstream publishes a rolling "latest" release: the tag and its assets move
-  # with main while the version stays 0.1.0. Refresh the checksums from
-  # https://github.com/rmoriz/whois/releases/download/latest/SHA256SUMS
-  # whenever a download fails verification.
+  # Upstream also keeps a rolling "latest" release whose tag is not a version;
+  # the strategy scans the tagged releases and the regex ignores it.
   livecheck do
-    skip "Rolling release; the assets move with main and the version stays 0.1.0."
+    url :stable
+    regex(/^v?(\d+(?:\.\d+)+)$/i)
+    strategy :github_releases
   end
 
   on_macos do
     on_arm do
-      url "https://github.com/rmoriz/whois/releases/download/latest/whois-aarch64-apple-darwin.tar.gz"
-      sha256 "b2ebb4c5a0e9dc974fcc3841d08a0b02c41321cd0cf970213ed6049301262c68"
+      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-aarch64-apple-darwin.tar.gz"
+      sha256 "339be8b1775fa64aa954bc914169ca5692661e3d1a6dac292b70b2bdf2fccbe5"
     end
 
     on_intel do
-      url "https://github.com/rmoriz/whois/releases/download/latest/whois-x86_64-apple-darwin.tar.gz"
-      sha256 "897bac93d0cd662a4c6ddfcb183258a93a0c6092dd85719690e4a028c44df957"
+      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-x86_64-apple-darwin.tar.gz"
+      sha256 "a5c6d82bd57183253a100e5ae17a9b4aee2575ec751c8d124c7f9b1c2a91bcae"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/rmoriz/whois/releases/download/latest/whois-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "b351c61e37d3ef3669a0873a9c3aa8b760125d5e9c62d454ea7aaa29f469ad5a"
+      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "0029009000cdeaecb1460a12f7bda5b20f2312cf1bb3840976779fc9b68438e0"
     end
 
     on_intel do
-      url "https://github.com/rmoriz/whois/releases/download/latest/whois-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "fd44863b9b4a25329797c1271d28b798d960b31055bb7e3f1e6595efc3ebb0b3"
+      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "e9502de05efc2afa0cb56f15dce5d4d45a59c35011aaa337ab7ae9684b24908b"
     end
   end
 
