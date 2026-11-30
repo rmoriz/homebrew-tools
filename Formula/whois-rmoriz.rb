@@ -13,25 +13,25 @@ class WhoisRmoriz < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-aarch64-apple-darwin.tar.gz"
-      sha256 "339be8b1775fa64aa954bc914169ca5692661e3d1a6dac292b70b2bdf2fccbe5"
+      url "https://github.com/rmoriz/whois/releases/download/v0.3.0/whois-aarch64-apple-darwin.tar.gz"
+      sha256 "cfb4e78a93763d8ffa1a48babaaa8fd50094931350f6f36432e55d08798a8a81"
     end
 
     on_intel do
-      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-x86_64-apple-darwin.tar.gz"
-      sha256 "a5c6d82bd57183253a100e5ae17a9b4aee2575ec751c8d124c7f9b1c2a91bcae"
+      url "https://github.com/rmoriz/whois/releases/download/v0.3.0/whois-x86_64-apple-darwin.tar.gz"
+      sha256 "1266ced31d1361d60aca2bb1e8a3964c14e5c1f38741c319d5d99ac6af36e7bf"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "0029009000cdeaecb1460a12f7bda5b20f2312cf1bb3840976779fc9b68438e0"
+      url "https://github.com/rmoriz/whois/releases/download/v0.3.0/whois-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "17d72107e8b86d10ddb86bd7d85e121d95e5ba7f16699e4f23e111fd2eb0746a"
     end
 
     on_intel do
-      url "https://github.com/rmoriz/whois/releases/download/v0.2.0/whois-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "e9502de05efc2afa0cb56f15dce5d4d45a59c35011aaa337ab7ae9684b24908b"
+      url "https://github.com/rmoriz/whois/releases/download/v0.3.0/whois-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "bdf1c7cf9ab2ec5fcf4b4ed9fac67cf5ffcfb649e28924ab5269a4adcda6e6c1"
     end
   end
 
