@@ -3,7 +3,7 @@ class BirdMcp < Formula
   homepage "https://github.com/rmoriz/bird-mcp"
   url "https://github.com/rmoriz/bird-mcp/releases/download/latest/bird-mcp-aarch64-apple-darwin.tar.gz"
   version "0.1.0"
-  sha256 "cdfd0a2cf41bf906c9a6616a7afb788e7532e51dfeca3c2622ca560e424beadb"
+  sha256 "232f0f50c0a5f45bb30532b543a9239405a9111086e599281024a7363a0e3433"
   license "MIT"
 
   livecheck do
@@ -13,24 +13,24 @@ class BirdMcp < Formula
   on_macos do
     on_arm do
       url "https://github.com/rmoriz/bird-mcp/releases/download/latest/bird-mcp-aarch64-apple-darwin.tar.gz"
-      sha256 "cdfd0a2cf41bf906c9a6616a7afb788e7532e51dfeca3c2622ca560e424beadb"
+      sha256 "232f0f50c0a5f45bb30532b543a9239405a9111086e599281024a7363a0e3433"
     end
 
     on_intel do
       url "https://github.com/rmoriz/bird-mcp/releases/download/latest/bird-mcp-x86_64-apple-darwin.tar.gz"
-      sha256 "ff14d1f8265145412c9416a3f16e9e5d32bcf61d03e71956d20c35c596dd527d"
+      sha256 "a8d84281fad85d188b622d352e2c2f965a307cbfc7103a218ec89a32cf40c79f"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/rmoriz/bird-mcp/releases/download/latest/bird-mcp-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "92c3f0fb816561ebaa340918553c823b5b580a9f0681f94da099f81571af83ac"
+      sha256 "49bcad96689a157bb55c3eab6c36eea78a77491f1a5bc2f719404f899c4ae641"
     end
 
     on_intel do
       url "https://github.com/rmoriz/bird-mcp/releases/download/latest/bird-mcp-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "f18530cd8ba3380c328aed8a22b585902c36cc808c3cd7d013bf8a9fd6adafe3"
+      sha256 "d865f1dae44f8fa780f105bfac0da814eda7b343e4b3b5783eaa652d40cafbe7"
     end
   end
 
