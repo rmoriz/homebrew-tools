@@ -9,6 +9,10 @@ Instructions for agents working in `rmoriz/homebrew-tools`, a personal Homebrew 
   current version and description; both must match the formula file.
 - `.github/workflows/tests.yml` — `brew test-bot` plus the `style` job that runs
   `brew style`. Workflows pin third-party actions by commit SHA.
+- `script/bump-rolling-releases` — refreshes the pinned checksums (and the
+  version the binary reports) of formulae that install from a rolling `latest`
+  release. `.github/workflows/bump-rolling.yml` runs it daily and commits the
+  result, because upstream rebuilds those assets in place.
 
 ## Ground rules
 
@@ -45,6 +49,12 @@ brew livecheck <tap>/<formula>
 
 All three must be clean. `brew audit` and `brew livecheck` need the tap to be
 trusted on the machine; `brew trust <tap>` once if they refuse to load it.
+
+Rolling `latest` releases are the exception to the rules above: they have no
+version tag and no livecheck. Point the URLs at
+`.../releases/download/latest/...`, skip livecheck with a reason, and let
+`script/bump-rolling-releases` keep the checksums and the reported version
+fresh; `.github/workflows/bump-rolling.yml` runs it once a day.
 
 ## Formula conventions
 

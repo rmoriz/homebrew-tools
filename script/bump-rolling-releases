@@ -1,0 +1,142 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Refreshes the URLs and checksums of formulae that install from a rolling
+# upstream release, i.e. a `…/releases/download/latest/…` asset that upstream
+# rebuilds in place. Because the assets move, the pinned sha256 goes stale after
+# every upstream build and `brew install` then fails with a checksum mismatch.
+#
+# It also follows the version the downloaded macOS binary reports, so a formula
+# does not keep claiming an old version after upstream bumps it.
+#
+# Usage:
+#   script/bump-rolling-releases [--dry-run]
+#
+# Exits 0 whether or not anything changed; the workflow decides based on
+# `git diff --quiet`. Each rewritten formula is named on stdout.
+
+require "digest"
+require "fileutils"
+require "open3"
+require "tmpdir"
+
+FORMULA_DIR = File.expand_path("../Formula", __dir__)
+ROLLING_MARKER = "/releases/download/latest/"
+SHA256_LINE = /^(\s*sha256 ")([0-9a-f]{64})(")$/
+VERSION_LINE = /^(\s*version ")([^"]+)(")$/
+
+DRY_RUN = ARGV.include?("--dry-run")
+
+def run!(*command)
+  output, status = Open3.capture2e(*command)
+  raise "#{command.join(" ")} failed:\n#{output}" unless status.success?
+
+  output
+end
+
+def fetch(url, destination)
+  run!("curl", "-fsSL", "--retry", "3", "-o", destination, url)
+  destination
+end
+
+# The binaries are published as `<dir>/<name>` tarballs; anything that is not
+# the executable is documentation.
+def packaged_binary(extracted)
+  Dir[File.join(extracted, "**", "*")]
+    .select { |path| File.file?(path) && File.executable?(path) }
+    .reject { |path| File.basename(path).match?(/\A(README|LICENSE|CHANGELOG)\b|\.(md|txt)\z/i) }
+    .then { |candidates| candidates.min_by { |path| path.length } }
+    .tap do |path|
+      raise "no executable found in the archive" if path.nil?
+    end
+end
+
+# Reads the version from the macOS arm64 build, which is the only architecture
+# both a macOS runner and the x86 runner can execute. Returns nil when the
+# formula does not ship such an artifact.
+def upstream_version(formula_source, workdir)
+  url = formula_source.scan(/url "(https:[^"]*macos-aarch64[^"]*\.tar\.gz)"/).flatten.first
+  return nil unless url
+
+  archive = fetch(url, File.join(workdir, "version-check.tar.gz"))
+  extracted = File.join(workdir, "version-check")
+  FileUtils.mkdir_p(extracted)
+  run!("tar", "-xzf", archive, "-C", extracted)
+
+  output = run!(packaged_binary(extracted), "--version")
+  version = output.strip.split.last
+  version if version&.match?(/\A\d+(\.\d+)+\z/)
+end
+
+def bump(formula_path, workdir)
+  source = File.read(formula_path)
+  lines = source.lines
+  replacements = {}
+  reported = {}
+  urls = 0
+
+  lines.each_with_index do |line, index|
+    url = line[/^\s*url "(https:[^"]+)"$/, 1]
+    next if url.nil? || !url.include?(ROLLING_MARKER)
+
+    urls += 1
+    sha_index = ((index + 1)...[index + 5, lines.length].min).find { |i| lines[i].match?(SHA256_LINE) }
+    unless sha_index
+      warn "#{formula_path}: no sha256 found after #{url}"
+      next
+    end
+
+    wanted = Digest::SHA256.hexdigest(File.binread(fetch(url, File.join(workdir, "asset"))))
+    current = lines[sha_index][SHA256_LINE, 2]
+    next if wanted == current
+
+    unless reported[url]
+      puts "#{File.basename(formula_path, ".rb")}: #{File.basename(url)} #{current[0, 12]}… -> #{wanted[0, 12]}…"
+      reported[url] = true
+    end
+    replacements[sha_index] = lines[sha_index].sub(SHA256_LINE) { "#{$1}#{wanted}#{$3}" }
+  end
+
+  return :not_rolling if urls.zero?
+
+  version = begin
+    upstream_version(source, workdir)
+  rescue StandardError => e
+    # A stale checksum breaks `brew install`; an unreadable version only makes the
+    # formula lag behind, so keep going and leave the bump to the next run.
+    warn "#{formula_path}: could not read the upstream version: #{e.message.lines.first&.strip}"
+    nil
+  end
+  if version
+    version_index = lines.index { |line| line.match?(VERSION_LINE) }
+    if version_index.nil?
+      warn "#{formula_path}: no version line to follow"
+    elsif lines[version_index][VERSION_LINE, 2] != version
+      puts "#{File.basename(formula_path, ".rb")}: version #{lines[version_index][VERSION_LINE, 2]} -> #{version}"
+      replacements[version_index] = lines[version_index].sub(VERSION_LINE) { "#{$1}#{version}#{$3}" }
+    end
+  end
+
+  return :current if replacements.empty?
+
+  replacements.sort.each { |index, line| lines[index] = line }
+  File.write(formula_path, lines.join) unless DRY_RUN
+  :changed
+end
+
+changed = []
+skipped = []
+
+Dir[File.join(FORMULA_DIR, "*.rb")].sort.each do |formula_path|
+  name = File.basename(formula_path, ".rb")
+  Dir.mktmpdir("bump-#{name}") do |workdir|
+    case bump(formula_path, workdir)
+    when :changed then changed << name
+    when :not_rolling then skipped << name
+    end
+  end
+end
+
+puts
+puts "skipped (no rolling `latest` URL): #{skipped.join(", ")}" unless skipped.empty?
+puts(changed.empty? ? "all rolling formulae are up to date" : "updated: #{changed.join(", ")}")

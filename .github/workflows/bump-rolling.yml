@@ -1,0 +1,42 @@
+name: bump rolling releases
+
+on:
+  schedule:
+    # Formulae that install from a rolling `latest` release pin a checksum of an
+    # asset upstream rebuilds in place, so the pins drift on every upstream
+    # build. Once a day is enough to keep `brew install` working.
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-rolling
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    # An arm64 macOS runner: script/bump-rolling-releases executes the macOS
+    # arm64 artifact to read the version it reports.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Refresh checksums
+        run: script/bump-rolling-releases
+
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then
+            echo "All rolling formulae are up to date."
+            exit 0
+          fi
+          names=$(git diff --name-only \
+            | sed -e 's#^Formula/##' -e 's#\.rb$##' \
+            | sort | paste -sd, - | sed -e 's/,/, /g')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula
+          git commit -m "${names}: refresh checksums from the rolling latest build"
+          git push
