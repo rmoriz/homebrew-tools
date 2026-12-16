@@ -10,7 +10,7 @@ class Talkmaster < Formula
   # (Ubuntu 26.04), which is newer than Homebrew's Linux baseline.
   url "https://github.com/rmoriz/talkmaster/releases/download/latest/talkmaster-macos-aarch64.tar.gz"
   version "0.1.0"
-  sha256 "b75539ccb93fdfea6b89767f9cfd8ac13aef379fa2bd4be48f57e8e1d2ffa62b"
+  sha256 "910646f2b636204b02e5c9bb28420cac684f9497def016dac4784d95860d6f2a"
   license "GPL-3.0-or-later"
 
   livecheck do
@@ -23,7 +23,7 @@ class Talkmaster < Formula
   on_macos do
     on_intel do
       url "https://github.com/rmoriz/talkmaster/releases/download/latest/talkmaster-macos-x86_64.tar.gz"
-      sha256 "c774a108a93d30d2a1b5a7668915564899d6ca6ce2e76999d6714a222dc02c1a"
+      sha256 "4b35207e8275a5f5c5a57d2dcec50bc0c83f5af56053fdcc73a214c6c2d3ce69"
     end
   end
 
