@@ -20,12 +20,12 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 
-FORMULA_DIR = File.expand_path("../Formula", __dir__)
+FORMULA_DIR = File.expand_path("../Formula", __dir__).freeze
 ROLLING_MARKER = "/releases/download/latest/"
 SHA256_LINE = /^(\s*sha256 ")([0-9a-f]{64})(")$/
 VERSION_LINE = /^(\s*version ")([^"]+)(")$/
 
-DRY_RUN = ARGV.include?("--dry-run")
+DRY_RUN = ARGV.include?("--dry-run").freeze
 
 def run!(*command)
   output, status = Open3.capture2e(*command)
@@ -45,7 +45,7 @@ def packaged_binary(extracted)
   Dir[File.join(extracted, "**", "*")]
     .select { |path| File.file?(path) && File.executable?(path) }
     .reject { |path| File.basename(path).match?(/\A(README|LICENSE|CHANGELOG)\b|\.(md|txt)\z/i) }
-    .then { |candidates| candidates.min_by { |path| path.length } }
+    .then { |candidates| candidates.min_by(&:length) }
     .tap do |path|
       raise "no executable found in the archive" if path.nil?
     end
@@ -56,7 +56,7 @@ end
 # formula does not ship such an artifact.
 def upstream_version(formula_source, workdir)
   url = formula_source.scan(/url "(https:[^"]*macos-aarch64[^"]*\.tar\.gz)"/).flatten.first
-  return nil unless url
+  return unless url
 
   archive = fetch(url, File.join(workdir, "version-check.tar.gz"))
   extracted = File.join(workdir, "version-check")
@@ -77,7 +77,7 @@ def bump(formula_path, workdir)
 
   lines.each_with_index do |line, index|
     url = line[/^\s*url "(https:[^"]+)"$/, 1]
-    next if url.nil? || !url.include?(ROLLING_MARKER)
+    next unless url&.include?(ROLLING_MARKER)
 
     urls += 1
     sha_index = ((index + 1)...[index + 5, lines.length].min).find { |i| lines[i].match?(SHA256_LINE) }
@@ -94,17 +94,20 @@ def bump(formula_path, workdir)
       puts "#{File.basename(formula_path, ".rb")}: #{File.basename(url)} #{current[0, 12]}… -> #{wanted[0, 12]}…"
       reported[url] = true
     end
-    replacements[sha_index] = lines[sha_index].sub(SHA256_LINE) { "#{$1}#{wanted}#{$3}" }
+    replacements[sha_index] = lines[sha_index].sub(SHA256_LINE) do
+      "#{Regexp.last_match(1)}#{wanted}#{Regexp.last_match(3)}"
+    end
   end
 
   return :not_rolling if urls.zero?
 
   version = begin
     upstream_version(source, workdir)
-  rescue StandardError => e
+  rescue => e
     # A stale checksum breaks `brew install`; an unreadable version only makes the
     # formula lag behind, so keep going and leave the bump to the next run.
-    warn "#{formula_path}: could not read the upstream version: #{e.message.lines.first&.strip}"
+    reason = e.message.lines.first&.strip
+    warn "#{formula_path}: could not read the upstream version: #{reason}"
     nil
   end
   if version
@@ -112,8 +115,11 @@ def bump(formula_path, workdir)
     if version_index.nil?
       warn "#{formula_path}: no version line to follow"
     elsif lines[version_index][VERSION_LINE, 2] != version
-      puts "#{File.basename(formula_path, ".rb")}: version #{lines[version_index][VERSION_LINE, 2]} -> #{version}"
-      replacements[version_index] = lines[version_index].sub(VERSION_LINE) { "#{$1}#{version}#{$3}" }
+      current = lines[version_index][VERSION_LINE, 2]
+      puts "#{File.basename(formula_path, ".rb")}: version #{current} -> #{version}"
+      replacements[version_index] = lines[version_index].sub(VERSION_LINE) do
+        "#{Regexp.last_match(1)}#{version}#{Regexp.last_match(3)}"
+      end
     end
   end
 
@@ -127,7 +133,7 @@ end
 changed = []
 skipped = []
 
-Dir[File.join(FORMULA_DIR, "*.rb")].sort.each do |formula_path|
+Dir[File.join(FORMULA_DIR, "*.rb")].each do |formula_path|
   name = File.basename(formula_path, ".rb")
   Dir.mktmpdir("bump-#{name}") do |workdir|
     case bump(formula_path, workdir)
